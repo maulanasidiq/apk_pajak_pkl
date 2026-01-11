@@ -5,7 +5,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PajakController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\AuditLogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,13 +16,13 @@ use App\Http\Controllers\Admin\UserController;
 |--------------------------------------------------------------------------
 */
 
-// Welcome
-Route::get('/', function () {
-    return view('welcome');
-});
+// ======================
+// PUBLIC
+// ======================
+Route::get('/', fn() => view('welcome'));
 
 // ======================
-// AUTHENTICATED USER
+// AUTHENTICATED (SEMUA ROLE)
 // ======================
 Route::middleware(['auth'])->group(function () {
 
@@ -36,44 +39,59 @@ Route::middleware(['auth'])->group(function () {
 
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
+});
 
-    // KENDARAAN
+// ======================
+// USER (WAJIB PAJAK)
+// ======================
+Route::middleware(['auth', 'role:user'])->group(function () {
+
     Route::resource('kendaraan', KendaraanController::class);
-
-    // PAJAK
     Route::resource('pajak', PajakController::class);
 
-    // BAYAR PAJAK
-    Route::post('/pajak/{pajak}/bayar', [PajakController::class, 'bayar'])
-        ->name('pajak.bayar');
+    Route::post('/pajak/{pajak}/ajukan', [PajakController::class, 'ajukan'])
+        ->name('pajak.ajukan');
 
-    // RIWAYAT PEMBAYARAN
     Route::get('/pembayaran', [PajakController::class, 'riwayat'])
         ->name('pembayaran.index');
 });
 
 // ======================
-// ADMIN
-// ======================
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/admin/dashboard', fn() => view('admin.dashboard'))
-        ->name('admin.dashboard');
-});
-
-// ======================
 // PETUGAS
 // ======================
-Route::middleware(['auth', 'role:petugas'])->group(function () {
-    Route::get('/petugas/dashboard', fn() => view('petugas.dashboard'))
-        ->name('petugas.dashboard');
-});
+Route::middleware(['auth', 'role:petugas'])
+    ->prefix('petugas')
+    ->name('petugas.')
+    ->group(function () {
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', [PetugasDashboardController::class, 'index'])
+            ->name('dashboard');
 
-    Route::get('/dashboard', fn() => view('admin.dashboard'))
-        ->name('dashboard');
+        Route::get('/pembayaran', [PajakController::class, 'verifikasiIndex'])
+            ->name('pembayaran.index');
 
-    Route::resource('users', UserController::class);
-});
+        Route::post('/pembayaran/{pajak}/approve', [PajakController::class, 'approve'])
+            ->name('pembayaran.approve');
+
+        Route::post('/pembayaran/{pajak}/reject', [PajakController::class, 'reject'])
+            ->name('pembayaran.reject');
+    });
+
+// ======================
+// ADMIN
+// ======================
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::resource('users', UserController::class);
+
+        Route::get('/audit-log', [AuditLogController::class, 'index'])
+            ->name('audit-log');
+    });
 
 require __DIR__ . '/auth.php';

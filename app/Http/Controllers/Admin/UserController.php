@@ -29,12 +29,18 @@ class UserController extends Controller
             'role' => 'required|in:admin,petugas,user',
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
         ]);
+
+        audit(
+            'CREATE USER',
+            'Menambahkan user ' . $user->name . ' sebagai ' . $user->role,
+            $user
+        );
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User berhasil ditambahkan');
@@ -55,6 +61,12 @@ class UserController extends Controller
 
         $user->update($request->only('name', 'email', 'role'));
 
+        audit(
+            'UPDATE USER',
+            'Memperbarui user ' . $user->name . ' menjadi role ' . $user->role,
+            $user
+        );
+
         return redirect()->route('admin.users.index')
             ->with('success', 'User berhasil diperbarui');
     }
@@ -64,6 +76,12 @@ class UserController extends Controller
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Tidak bisa menghapus akun sendiri');
         }
+
+        audit(
+            'DELETE USER',
+            'Menghapus user ' . $user->name,
+            $user
+        );
 
         $user->delete();
 

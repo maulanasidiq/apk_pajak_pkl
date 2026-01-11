@@ -38,22 +38,28 @@ $inactive = 'text-blue-100 hover:bg-blue-700 hover:text-white';
             <span class="text-lg">👥</span>
             <span x-show="open">Manajemen User</span>
         </a>
+
+        <a href="{{ route('admin.audit-log') }}"
+            class="{{ $menu }} {{ request()->routeIs('admin.audit-log') ? $active : $inactive }}">
+            <span class="text-lg">📜</span>
+            <span x-show="open">Audit Log</span>
+        </a>
         @endif
+
 
         {{-- PETUGAS --}}
         @if(auth()->user()->role === 'petugas')
         <a href="{{ route('petugas.dashboard') }}"
             class="{{ $menu }} {{ request()->routeIs('petugas.dashboard') ? $active : $inactive }}">
-            <span class="text-lg">📋</span>
-            <span x-show="open">Dashboard Petugas</span>
+            📋 <span x-show="open">Dashboard Petugas</span>
         </a>
 
-        <a href="{{ route('pembayaran.index') }}"
-            class="{{ $menu }} {{ request()->routeIs('pembayaran.*') ? $active : $inactive }}">
-            <span class="text-lg">💳</span>
-            <span x-show="open">Verifikasi Pembayaran</span>
+        <a href="{{ route('petugas.pembayaran.index') }}"
+            class="{{ $menu }} {{ request()->routeIs('petugas.pembayaran.*') ? $active : $inactive }}">
+            💳 <span x-show="open">Verifikasi Pembayaran</span>
         </a>
         @endif
+
 
         {{-- USER --}}
         @if(auth()->user()->role === 'user')

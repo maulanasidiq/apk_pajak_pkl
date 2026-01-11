@@ -23,20 +23,28 @@
             </thead>
             <tbody>
                 @forelse($pajaks as $p)
+                @php
+                $denda = $p->denda ?? 0;
+                $total = $p->nominal + $denda;
+                @endphp
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td class="border p-2">{{ $p->kendaraan->no_polisi }}</td>
-                    <td class="border p-2">{{ $p->tahun_pajak }}</td>
                     <td class="border p-2">
-                        Rp {{ number_format($p->nominal) }}
+                        {{ $p->kendaraan->no_polisi }}
                     </td>
                     <td class="border p-2">
-                        Rp {{ number_format($p->denda) }}
-                    </td>
-                    <td class="border p-2 font-semibold">
-                        Rp {{ number_format($p->nominal + $p->denda) }}
+                        {{ $p->tahun_pajak }}
                     </td>
                     <td class="border p-2">
-                        {{ $p->tanggal_bayar?->format('d-m-Y') }}
+                        Rp {{ number_format($p->nominal, 0, ',', '.') }}
+                    </td>
+                    <td class="border p-2">
+                        Rp {{ number_format($denda, 0, ',', '.') }}
+                    </td>
+                    <td class="border p-2 font-semibold text-green-700">
+                        Rp {{ number_format($total, 0, ',', '.') }}
+                    </td>
+                    <td class="border p-2">
+                        {{ optional($p->tanggal_bayar)->format('d-m-Y') }}
                     </td>
                 </tr>
                 @empty

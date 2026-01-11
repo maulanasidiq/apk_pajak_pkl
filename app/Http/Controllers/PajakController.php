@@ -8,10 +8,16 @@ use Illuminate\Http\Request;
 
 class PajakController extends Controller
 {
+    /* ================= USER ================= */
+
     public function index()
     {
         $pajaks = Pajak::with('kendaraan')
-            ->whereHas('kendaraan', fn($q) => $q->where('user_id', auth()->id()))
+            ->whereHas(
+                'kendaraan',
+                fn($q) =>
+                $q->where('user_id', auth()->id())
+            )
             ->get();
 
         return view('pajak.index', compact('pajaks'));
@@ -29,21 +35,33 @@ class PajakController extends Controller
             'kendaraan_id' => 'required',
             'tahun_pajak' => 'required',
             'nominal' => 'required|numeric',
-            'denda' => 'nullable|numeric',
             'tanggal_jatuh_tempo' => 'required|date',
         ]);
 
-        Pajak::create([
-            ...$request->all(),
-            'status' => 'BELUM',
+        $pajak = Pajak::create([
+            ...$request->except('status'),
+            'status' => 'BELUM LUNAS',
         ]);
 
-        return redirect()->route('pajak.index')->with('success', 'Pajak berhasil ditambahkan');
+        \audit(
+            'CREATE PAJAK',
+            'PAJAK',
+            $pajak->id,
+            'Menambahkan pajak tahun ' . $pajak->tahun_pajak
+        );
+
+        return redirect()->route('pajak.index')
+            ->with('success', 'Pajak berhasil ditambahkan');
     }
 
     public function edit(Pajak $pajak)
     {
         abort_if($pajak->kendaraan->user_id !== auth()->id(), 403);
+
+        if ($pajak->status !== 'BELUM LUNAS') {
+            abort(403);
+        }
+
         $kendaraans = Kendaraan::where('user_id', auth()->id())->get();
         return view('pajak.edit', compact('pajak', 'kendaraans'));
     }
@@ -52,57 +70,139 @@ class PajakController extends Controller
     {
         abort_if($pajak->kendaraan->user_id !== auth()->id(), 403);
 
+        if ($pajak->status !== 'BELUM LUNAS') {
+            abort(403);
+        }
+
         $request->validate([
             'kendaraan_id' => 'required',
             'tahun_pajak' => 'required',
             'nominal' => 'required|numeric',
-            'denda' => 'nullable|numeric',
             'tanggal_jatuh_tempo' => 'required|date',
-            'status' => 'required',
         ]);
 
-        $pajak->update($request->all());
+        $pajak->update($request->except('status'));
 
-        return redirect()->route('pajak.index')->with('success', 'Pajak diperbarui');
+        \audit(
+            'UPDATE PAJAK',
+            'PAJAK',
+            $pajak->id,
+            'Memperbarui pajak tahun ' . $pajak->tahun_pajak
+        );
+
+        return redirect()->route('pajak.index')
+            ->with('success', 'Pajak diperbarui');
     }
 
     public function destroy(Pajak $pajak)
     {
         abort_if($pajak->kendaraan->user_id !== auth()->id(), 403);
+
+        if ($pajak->status !== 'BELUM LUNAS') {
+            abort(403);
+        }
+
+        \audit(
+            'DELETE PAJAK',
+            'PAJAK',
+            $pajak->id,
+            'Menghapus pajak tahun ' . $pajak->tahun_pajak
+        );
+
         $pajak->delete();
 
         return back()->with('success', 'Pajak dihapus');
     }
 
-    public function bayar(Pajak $pajak)
+    public function ajukan(Pajak $pajak)
     {
-        // keamanan: hanya pemilik kendaraan
         abort_if($pajak->kendaraan->user_id !== auth()->id(), 403);
 
-        // cegah bayar ulang
-        if ($pajak->status === 'LUNAS') {
-            return back()->with('error', 'Pajak sudah lunas');
+        if ($pajak->status !== 'BELUM LUNAS') {
+            return back()->with('error', 'Status pajak tidak valid');
         }
 
         $pajak->update([
-            'status' => 'LUNAS',
-            'tanggal_bayar' => now(),
+            'status' => 'MENUNGGU VERIFIKASI'
         ]);
 
-        return redirect()->route('pajak.index')
-            ->with('success', 'Pajak berhasil dibayar');
+        \audit(
+            'AJUKAN PEMBAYARAN',
+            'PAJAK',
+            $pajak->id,
+            'User mengajukan pembayaran pajak tahun ' . $pajak->tahun_pajak
+        );
+
+        return back()->with('success', 'Pembayaran diajukan');
     }
 
     public function riwayat()
     {
         $pajaks = Pajak::with('kendaraan')
             ->where('status', 'LUNAS')
-            ->whereHas('kendaraan', function ($q) {
-                $q->where('user_id', auth()->id());
-            })
+            ->whereHas(
+                'kendaraan',
+                fn($q) =>
+                $q->where('user_id', auth()->id())
+            )
             ->orderBy('tanggal_bayar', 'desc')
             ->get();
 
         return view('pembayaran.index', compact('pajaks'));
+    }
+
+    /* ================= PETUGAS ================= */
+
+    public function verifikasiIndex()
+    {
+        $pajaks = Pajak::with(['kendaraan', 'kendaraan.user'])
+            ->where('status', 'MENUNGGU VERIFIKASI')
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
+        return view('petugas.pembayaran.index', compact('pajaks'));
+    }
+
+    public function approve(Pajak $pajak)
+    {
+        if ($pajak->status !== 'MENUNGGU VERIFIKASI') {
+            return back()->with('error', 'Status tidak valid');
+        }
+
+        $pajak->update([
+            'status' => 'LUNAS',
+            'tanggal_bayar' => now(),
+            'verified_by' => auth()->id(),
+        ]);
+
+        \audit(
+            'VERIFIKASI PEMBAYARAN',
+            'PAJAK',
+            $pajak->id,
+            'Petugas menyetujui pajak kendaraan ' . $pajak->kendaraan->no_polisi
+        );
+
+        return back()->with('success', 'Pembayaran diverifikasi');
+    }
+
+    public function reject(Pajak $pajak)
+    {
+        if ($pajak->status !== 'MENUNGGU VERIFIKASI') {
+            return back()->with('error', 'Status tidak valid');
+        }
+
+        $pajak->update([
+            'status' => 'DITOLAK',
+            'verified_by' => auth()->id(),
+        ]);
+
+        \audit(
+            'TOLAK PEMBAYARAN',
+            'PAJAK',
+            $pajak->id,
+            'Petugas menolak pajak kendaraan ' . $pajak->kendaraan->no_polisi
+        );
+
+        return back()->with('success', 'Pembayaran ditolak');
     }
 }

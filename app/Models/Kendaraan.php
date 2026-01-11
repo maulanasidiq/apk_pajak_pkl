@@ -7,16 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Kendaraan extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'user_id',
         'no_polisi',
-        'jenis_kendaraan',
         'merk',
         'model',
         'tahun',
-        'warna',
+        'warna'
     ];
 
     public function user()

@@ -29,45 +29,47 @@
                     <td class="border p-2">{{ $p->kendaraan->no_polisi }}</td>
                     <td class="border p-2">{{ $p->tahun_pajak }}</td>
                     <td class="border p-2">
-                        Rp {{ number_format($p->nominal) }}
+                        Rp {{ number_format($p->nominal,0,',','.') }}
                     </td>
                     <td class="border p-2">
                         <span class="px-2 py-1 rounded text-white text-xs
-                            {{ $p->status == 'LUNAS' ? 'bg-green-600' : 'bg-red-600' }}">
+                            @if($p->status === 'LUNAS') bg-green-600
+                            @elseif($p->status === 'MENUNGGU VERIFIKASI') bg-yellow-500
+                            @elseif($p->status === 'DITOLAK') bg-gray-600
+                            @else bg-red-600
+                            @endif">
                             {{ $p->status }}
                         </span>
                     </td>
                     <td class="border p-2 text-center">
-                        <div class="flex justify-center gap-2">
+                        <div class="flex justify-center gap-3">
 
-                            {{-- Edit --}}
+                            {{-- EDIT (hanya jika belum lunas) --}}
+                            @if($p->status === 'BELUM LUNAS')
                             <a href="{{ route('pajak.edit',$p) }}"
                                 class="text-blue-600 hover:underline">
                                 Edit
                             </a>
+                            @endif
 
-                            {{-- Bayar --}}
-                            @if($p->status === 'BELUM')
+                            {{-- AJUKAN PEMBAYARAN --}}
+                            @if($p->status === 'BELUM LUNAS')
                             <form method="POST"
-                                action="{{ route('pajak.bayar', $p) }}"
-                                onsubmit="return confirm('Bayar pajak ini sekarang?')">
+                                action="{{ route('pajak.ajukan',$p) }}"
+                                onsubmit="return confirm('Ajukan pembayaran pajak ini?')">
                                 @csrf
-                                <button class="text-green-600 hover:underline">
-                                    Bayar
+                                <button class="text-indigo-600 hover:underline">
+                                    Ajukan
                                 </button>
                             </form>
                             @endif
 
-                            {{-- Hapus --}}
-                            <form method="POST"
-                                action="{{ route('pajak.destroy',$p) }}"
-                                onsubmit="return confirm('Hapus data pajak ini?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="text-red-600 hover:underline">
-                                    Hapus
-                                </button>
-                            </form>
+                            {{-- STATUS INFORMASI --}}
+                            @if($p->status === 'MENUNGGU VERIFIKASI')
+                            <span class="text-gray-500 text-xs italic">
+                                Menunggu verifikasi petugas
+                            </span>
+                            @endif
 
                         </div>
                     </td>

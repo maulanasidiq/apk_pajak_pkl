@@ -10,47 +10,30 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $userId = Auth::id();
+        $userId = auth()->id();
 
         $totalKendaraan = Kendaraan::where('user_id', $userId)->count();
 
-        $totalPajak = Pajak::whereHas(
-            'kendaraan',
-            fn($q) =>
-            $q->where('user_id', $userId)
-        )->count();
+        $pajakMenunggu = Pajak::whereHas('kendaraan', function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        })->where('status', 'MENUNGGU VERIFIKASI')->count();
 
-        $pajakLunas = Pajak::where('status', 'LUNAS')
-            ->whereHas(
-                'kendaraan',
-                fn($q) =>
-                $q->where('user_id', $userId)
-            )->count();
+        $pajakLunas = Pajak::whereHas('kendaraan', function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        })->where('status', 'LUNAS')->count();
 
-        $pajakBelum = Pajak::where('status', 'BELUM')
-            ->whereHas(
-                'kendaraan',
-                fn($q) =>
-                $q->where('user_id', $userId)
-            )->count();
-
-        // Chart Pajak per Tahun
-        $pajakPerTahun = Pajak::selectRaw('tahun_pajak, COUNT(*) as total')
-            ->whereHas(
-                'kendaraan',
-                fn($q) =>
-                $q->where('user_id', $userId)
-            )
-            ->groupBy('tahun_pajak')
-            ->orderBy('tahun_pajak')
+        $pajaks = Pajak::with('kendaraan')
+            ->whereHas('kendaraan', function ($q) use ($userId) {
+                $q->where('user_id', $userId);
+            })
+            ->orderBy('tahun_pajak', 'desc')
             ->get();
 
         return view('dashboard.index', compact(
             'totalKendaraan',
-            'totalPajak',
+            'pajakMenunggu',
             'pajakLunas',
-            'pajakBelum',
-            'pajakPerTahun'
+            'pajaks'
         ));
     }
 }
