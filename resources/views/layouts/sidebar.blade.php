@@ -44,6 +44,12 @@ $inactive = 'text-blue-100 hover:bg-blue-700 hover:text-white';
             <span class="text-lg">📜</span>
             <span x-show="open">Audit Log</span>
         </a>
+
+        <a href="{{ route('admin.rekap-pajak') }}"
+            class="{{ $menu }} {{ request()->routeIs('admin.rekap-pajak') ? $active : $inactive }}">
+            📊 <span x-show="open">Rekap Pajak</span>
+        </a>
+
         @endif
 
 

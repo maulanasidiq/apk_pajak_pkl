@@ -20,6 +20,7 @@
                     <th class="border p-2">Tahun</th>
                     <th class="border p-2">Nominal</th>
                     <th class="border p-2">Status</th>
+                    <th class="border p-2">Bukti</th>
                     <th class="border p-2 text-center">Aksi</th>
                 </tr>
             </thead>
@@ -31,6 +32,8 @@
                     <td class="border p-2">
                         Rp {{ number_format($p->nominal,0,',','.') }}
                     </td>
+
+                    {{-- STATUS --}}
                     <td class="border p-2">
                         <span class="px-2 py-1 rounded text-white text-xs
                             @if($p->status === 'LUNAS') bg-green-600
@@ -41,42 +44,63 @@
                             {{ $p->status }}
                         </span>
                     </td>
-                    <td class="border p-2 text-center">
-                        <div class="flex justify-center gap-3">
 
-                            {{-- EDIT (hanya jika belum lunas) --}}
+                    {{-- BUKTI --}}
+                    <td class="border p-2 text-center">
+                        @if($p->bukti_pembayaran)
+                        <a href="{{ asset('storage/'.$p->bukti_pembayaran) }}"
+                            target="_blank"
+                            class="text-blue-600 underline text-xs">
+                            Lihat Bukti
+                        </a>
+                        @else
+                        <span class="text-gray-400 text-xs">Belum ada</span>
+                        @endif
+                    </td>
+
+                    {{-- AKSI --}}
+                    <td class="border p-2 text-center">
+                        <div class="flex flex-col items-center gap-2">
+
+                            {{-- EDIT --}}
                             @if($p->status === 'BELUM LUNAS')
                             <a href="{{ route('pajak.edit',$p) }}"
-                                class="text-blue-600 hover:underline">
+                                class="text-blue-600 text-xs hover:underline">
                                 Edit
                             </a>
                             @endif
 
-                            {{-- AJUKAN PEMBAYARAN --}}
+                            {{-- UPLOAD BUKTI --}}
                             @if($p->status === 'BELUM LUNAS')
                             <form method="POST"
-                                action="{{ route('pajak.ajukan',$p) }}"
-                                onsubmit="return confirm('Ajukan pembayaran pajak ini?')">
+                                action="{{ route('pajak.upload-bukti',$p) }}"
+                                enctype="multipart/form-data"
+                                class="flex items-center gap-1">
                                 @csrf
-                                <button class="text-indigo-600 hover:underline">
-                                    Ajukan
+                                <input type="file"
+                                    name="bukti_pembayaran"
+                                    accept="image/*"
+                                    required
+                                    class="text-xs">
+                                <button
+                                    class="bg-indigo-600 text-white px-2 py-1 rounded text-xs">
+                                    Upload
                                 </button>
                             </form>
                             @endif
 
-                            {{-- STATUS INFORMASI --}}
+                            {{-- INFO --}}
                             @if($p->status === 'MENUNGGU VERIFIKASI')
                             <span class="text-gray-500 text-xs italic">
-                                Menunggu verifikasi petugas
+                                Menunggu verifikasi
                             </span>
                             @endif
-
                         </div>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" class="text-center p-4 text-gray-500">
+                    <td colspan="6" class="text-center p-4 text-gray-500">
                         Belum ada data pajak kendaraan
                     </td>
                 </tr>

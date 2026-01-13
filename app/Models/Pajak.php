@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Services\PajakService;
 
 class Pajak extends Model
 {
@@ -11,12 +11,31 @@ class Pajak extends Model
         'kendaraan_id',
         'tahun_pajak',
         'nominal',
+        'denda',
         'tanggal_jatuh_tempo',
-        'status',
         'tanggal_bayar',
-        'verified_by'
+        'status',
+        'ntpd',
+        'verified_by',
+        'bukti_pembayaran',
     ];
 
+    protected $casts = [
+        'tanggal_jatuh_tempo' => 'date',
+        'tanggal_bayar' => 'date',
+    ];
+
+    // ===============================
+    // ACCESSOR DENDA (REALTIME)
+    // ===============================
+    public function getDendaHitungAttribute(): float
+    {
+        return PajakService::hitungDenda($this);
+    }
+
+    // ===============================
+    // RELATION
+    // ===============================
     public function kendaraan()
     {
         return $this->belongsTo(Kendaraan::class);

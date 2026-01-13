@@ -3,12 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class AuditLog extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'user_id',
         'role',
@@ -17,7 +14,6 @@ class AuditLog extends Model
         'model_id',
         'description',
         'ip_address',
-        'user_agent',
     ];
 
     public function user()

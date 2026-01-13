@@ -52,9 +52,13 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::post('/pajak/{pajak}/ajukan', [PajakController::class, 'ajukan'])
         ->name('pajak.ajukan');
 
+    Route::post('/pajak/{pajak}/upload-bukti', [PajakController::class, 'uploadBukti'])
+        ->name('pajak.upload-bukti');
+
     Route::get('/pembayaran', [PajakController::class, 'riwayat'])
         ->name('pembayaran.index');
 });
+
 
 // ======================
 // PETUGAS
@@ -92,6 +96,19 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/audit-log', [AuditLogController::class, 'index'])
             ->name('audit-log');
+
+        Route::get('/rekap-pajak', [\App\Http\Controllers\Admin\RekapPajakController::class, 'index'])
+            ->name('rekap-pajak');
+
+        Route::get(
+            '/rekap-pajak/export/pdf',
+            [\App\Http\Controllers\Admin\RekapPajakController::class, 'exportPdf']
+        )->name('rekap-pajak.export.pdf');
+
+        Route::get(
+            '/rekap-pajak/export/excel',
+            [\App\Http\Controllers\Admin\RekapPajakController::class, 'exportExcel']
+        )->name('rekap-pajak.export.excel');
     });
 
 require __DIR__ . '/auth.php';
