@@ -109,6 +109,21 @@ Route::middleware(['auth', 'role:admin'])
             '/rekap-pajak/export/excel',
             [\App\Http\Controllers\Admin\RekapPajakController::class, 'exportExcel']
         )->name('rekap-pajak.export.excel');
+
+        Route::get(
+            '/laporan-tunggakan',
+            [\App\Http\Controllers\Admin\LaporanTunggakanController::class, 'index']
+        )->name('laporan-tunggakan');
+
+        Route::get(
+            '/laporan-tunggakan/pdf',
+            [\App\Http\Controllers\Admin\LaporanTunggakanController::class, 'exportPdf']
+        )->name('laporan-tunggakan.pdf');
+
+        Route::get(
+            '/laporan-tunggakan/excel',
+            [\App\Http\Controllers\Admin\LaporanTunggakanController::class, 'exportExcel']
+        )->name('laporan-tunggakan.excel');
     });
 
 require __DIR__ . '/auth.php';

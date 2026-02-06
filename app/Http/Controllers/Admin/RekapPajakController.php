@@ -12,7 +12,7 @@ use App\Exports\RekapPajakExport;
 class RekapPajakController extends Controller
 {
     /* ===============================
-     * HALAMAN REKAP PAJAK (ADMIN)
+     * HALAMAN REKAP PAJAK
      * =============================== */
     public function index(Request $request)
     {
@@ -22,14 +22,23 @@ class RekapPajakController extends Controller
 
         $rekap = $this->buildRekap($pajaks);
 
-        return view('admin.rekap-pajak.index', [
-            'pajaks' => $pajaks,
-            'rekap'  => $rekap,
-        ]);
+        // AMBIL SEMUA JENIS KENDARAAN (BIAR FILTER STABIL)
+        $jenisList = Pajak::with('kendaraan')
+            ->where('status', 'LUNAS')
+            ->get()
+            ->pluck('kendaraan.jenis_kendaraan')
+            ->unique()
+            ->values();
+
+        return view('admin.rekap-pajak.index', compact(
+            'pajaks',
+            'rekap',
+            'jenisList'
+        ));
     }
 
     /* ===============================
-     * EXPORT PDF (PEMKO)
+     * EXPORT PDF
      * =============================== */
     public function exportPdf(Request $request)
     {
@@ -44,7 +53,7 @@ class RekapPajakController extends Controller
     }
 
     /* ===============================
-     * EXPORT EXCEL (PEMKO)
+     * EXPORT EXCEL
      * =============================== */
     public function exportExcel(Request $request)
     {
@@ -80,7 +89,7 @@ class RekapPajakController extends Controller
     }
 
     /* ===============================
-     * DATA UNTUK PDF (WAJIB ADA REKAP)
+     * DATA UNTUK PDF
      * =============================== */
     private function getFilteredData(Request $request): array
     {
@@ -89,16 +98,12 @@ class RekapPajakController extends Controller
         return [
             'pajaks' => $pajaks,
             'rekap'  => $this->buildRekap($pajaks),
-            'filter' => $request->only([
-                'tahun',
-                'bulan',
-                'jenis_kendaraan'
-            ]),
+            'filter' => $request->only(['tahun', 'bulan', 'jenis_kendaraan']),
         ];
     }
 
     /* ===============================
-     * HITUNG REKAP (SATU PINTU)
+     * HITUNG REKAP
      * =============================== */
     private function buildRekap($pajaks): array
     {
