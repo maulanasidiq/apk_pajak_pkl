@@ -74,6 +74,23 @@ $inactive = 'text-blue-100 hover:bg-white/5 hover:text-white';
                 Tunggakan Pajak
             </span>
         </a>
+        <a href="{{ route('admin.kinerja-petugas') }}"
+            class="{{ $menu }} {{ request()->routeIs('admin.kinerja-petugas') ? $active : $inactive }}">
+            <span class="p-1">📈</span>
+            <span x-show="open" class="font-bold text-sm tracking-tight">Kinerja Petugas</span>
+        </a>
+        {{-- Tambahkan ini di bawah menu Rekap Pajak atau Audit Log --}}
+        <a href="{{ route('admin.statistik-jenis') }}"
+            class="{{ $menu }} {{ request()->routeIs('admin.statistik-jenis') ? $active : $inactive }}">
+            <span class="p-1">📊</span>
+            <span x-show="open" class="font-bold text-sm tracking-tight">Statistik Jenis</span>
+        </a>
+
+        {{-- Inventaris Kendaraan --}}
+        <a href="{{ route('admin.kendaraan.index') }}" class="{{ $menu }} {{ Request::is('*kendaraan*') ? $active : $inactive }}">
+            <span class="p-1 rounded bg-white/5 group-hover:scale-110 transition-transform">🚗</span>
+            <span x-show="open" class="font-bold text-sm tracking-tight">Inventaris Kendaraan</span>
+        </a>
 
         @endif
 

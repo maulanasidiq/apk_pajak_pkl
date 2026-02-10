@@ -54,4 +54,10 @@ class User extends Authenticatable
     {
         return $this->role === 'petugas';
     }
+
+    // Tambahkan ini di dalam class User
+    public function verifiedPajaks()
+    {
+        return $this->hasMany(Pajak::class, 'verified_by');
+    }
 }

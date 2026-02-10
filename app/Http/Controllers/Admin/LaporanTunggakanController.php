@@ -30,7 +30,13 @@ class LaporanTunggakanController extends Controller
     public function exportPdf(Request $request)
     {
         $pajaks = $this->queryTunggakan($request)->get();
-        $rekap  = $this->buildRekap($pajaks);
+
+        // PERBAIKAN: Hitung denda untuk setiap baris agar muncul di PDF
+        foreach ($pajaks as $p) {
+            $p->denda = \App\Services\PajakService::hitungDenda($p);
+        }
+
+        $rekap = $this->buildRekap($pajaks);
 
         $pdf = Pdf::loadView(
             'admin.laporan-tunggakan.pdf',

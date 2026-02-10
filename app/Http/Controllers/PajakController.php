@@ -213,7 +213,7 @@ class PajakController extends Controller
     }
 
     /* =====================================================
-     | PETUGAS
+    | PETUGAS
      ===================================================== */
 
     public function verifikasiIndex()
@@ -314,5 +314,25 @@ class PajakController extends Controller
             $tahun,
             $lastNumber + 1
         );
+    }
+
+    // app/Http/Controllers/PajakController.php
+
+    public function cetakSKLP($id)
+    {
+        // Cek Keamanan: Harus milik user yang login DAN statusnya LUNAS
+        $pajak = Pajak::with(['kendaraan', 'kendaraan.user'])
+            ->where('id', $id)
+            ->where('status', 'LUNAS') // Sesuaikan dengan enum status di database Anda
+            ->whereHas('kendaraan', function ($q) {
+                $q->where('user_id', auth()->id());
+            })
+            ->firstOrFail();
+
+        // Load PDF (Pastikan library PDF sudah terinstall)
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pajak.sklp_pdf', compact('pajak'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->stream("SKLP_{$pajak->kendaraan->no_polisi}.pdf");
     }
 }

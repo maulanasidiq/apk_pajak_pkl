@@ -9,6 +9,7 @@ use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardControll
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\KinerjaPetugasController;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,6 +26,8 @@ Route::get('/', fn() => view('welcome'));
 // AUTHENTICATED (SEMUA ROLE)
 // ======================
 Route::middleware(['auth'])->group(function () {
+
+    Route::resource('kendaraan', KendaraanController::class);
 
     // DASHBOARD USER
     Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -46,7 +49,6 @@ Route::middleware(['auth'])->group(function () {
 // ======================
 Route::middleware(['auth', 'role:user'])->group(function () {
 
-    Route::resource('kendaraan', KendaraanController::class);
     Route::resource('pajak', PajakController::class);
 
     Route::post('/pajak/{pajak}/ajukan', [PajakController::class, 'ajukan'])
@@ -57,6 +59,9 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 
     Route::get('/pembayaran', [PajakController::class, 'riwayat'])
         ->name('pembayaran.index');
+
+    // routes/web.php
+    Route::get('/pajak/{id}/sklp', [PajakController::class, 'cetakSKLP'])->name('pajak.sklp');
 });
 
 
@@ -124,6 +129,23 @@ Route::middleware(['auth', 'role:admin'])
             '/laporan-tunggakan/excel',
             [\App\Http\Controllers\Admin\LaporanTunggakanController::class, 'exportExcel']
         )->name('laporan-tunggakan.excel');
+
+        Route::get('/kinerja-petugas', [\App\Http\Controllers\Admin\KinerjaPetugasController::class, 'index'])
+            ->name('kinerja-petugas');
+
+        // Tambahkan di dalam Route::prefix('admin')->name('admin.')->group(...)
+        Route::get('/statistik-jenis', [\App\Http\Controllers\Admin\StatistikJenisController::class, 'index'])->name('statistik-jenis');
+        Route::get('/statistik-jenis/export/excel', [\App\Http\Controllers\Admin\StatistikJenisController::class, 'exportExcel'])->name('statistik-jenis.excel');
+        Route::get('/statistik-jenis/export/pdf', [\App\Http\Controllers\Admin\StatistikJenisController::class, 'exportPdf'])->name('statistik-jenis.pdf');
+
+        // routes/web.php di dalam Route::prefix('admin')->name('admin.')->group(...)
+        Route::get('/audit-log/pdf', [AuditLogController::class, 'exportPdf'])->name('audit-log.pdf');
+        Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
+        Route::get('/kendaraan/pdf', [KendaraanController::class, 'exportPdf'])->name('kendaraan.pdf');
+        Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
+        Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
+        Route::get('/kendaraan/{kendaraan}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
+        Route::put('/kendaraan/{kendaraan}', [KendaraanController::class, 'update'])->name('kendaraan.update');
     });
 
 require __DIR__ . '/auth.php';

@@ -23,26 +23,28 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'role' => 'required|in:admin,petugas,user',
+            'role'     => 'required|in:admin,petugas,user',
         ]);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+            'name'     => $request->name,
+            'email'    => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,
+            'role'     => $request->role,
         ]);
 
+        // ✅ FIX: kirim ID bukan object
         audit(
             'CREATE USER',
             'Menambahkan user ' . $user->name . ' sebagai ' . $user->role,
-            $user
+            $user->id
         );
 
-        return redirect()->route('admin.users.index')
+        return redirect()
+            ->route('admin.users.index')
             ->with('success', 'User berhasil ditambahkan');
     }
 
@@ -54,20 +56,26 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $request->validate([
-            'name' => 'required|string|max:100',
+            'name'  => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'required|in:admin,petugas,user',
+            'role'  => 'required|in:admin,petugas,user',
         ]);
 
-        $user->update($request->only('name', 'email', 'role'));
+        $user->update([
+            'name'  => $request->name,
+            'email' => $request->email,
+            'role'  => $request->role,
+        ]);
 
+        // ✅ FIX: pakai ID
         audit(
             'UPDATE USER',
             'Memperbarui user ' . $user->name . ' menjadi role ' . $user->role,
-            $user
+            $user->id
         );
 
-        return redirect()->route('admin.users.index')
+        return redirect()
+            ->route('admin.users.index')
             ->with('success', 'User berhasil diperbarui');
     }
 
@@ -77,10 +85,11 @@ class UserController extends Controller
             return back()->with('error', 'Tidak bisa menghapus akun sendiri');
         }
 
+        // ✅ FIX: pakai ID
         audit(
             'DELETE USER',
             'Menghapus user ' . $user->name,
-            $user
+            $user->id
         );
 
         $user->delete();

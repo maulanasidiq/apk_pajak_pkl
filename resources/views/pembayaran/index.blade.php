@@ -30,6 +30,7 @@
                         <th class="px-6 py-4 border-b">Denda</th>
                         <th class="px-6 py-4 border-b">Total Bayar</th>
                         <th class="px-6 py-4 border-b text-center">Tanggal Bayar</th>
+                        <th class="px-6 py-4 border-b text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-sm">
@@ -54,24 +55,33 @@
                                 Rp {{ number_format($p->nominal + $p->denda, 0, ',', '.') }}
                             </div>
                         </td>
+                        <td class="px-6 py-4 text-center text-gray-500">
+                            {{ $p->tanggal_bayar ? \Carbon\Carbon::parse($p->tanggal_bayar)->format('d M Y') : '-' }}
+                        </td>
                         <td class="px-6 py-4 text-center">
-                            <div class="inline-flex items-center text-gray-500">
-                                <svg class="w-4 h-4 mr-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            @if($p->status == 'LUNAS') {{-- Sesuai dengan status di controller anda --}}
+                            <a href="{{ route('pajak.sklp', $p->id) }}" target="_blank"
+                                class="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-colors shadow-sm">
+                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2-2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
                                 </svg>
-                                {{ $p->tanggal_bayar?->format('d M Y') }}
-                            </div>
+                                Cetak SKLP
+                            </a>
+                            @else
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 uppercase tracking-wider">
+                                {{ $p->status }}
+                            </span>
+                            @endif
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-12 text-center text-gray-400">
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-400">
                             <div class="flex flex-col items-center">
                                 <svg class="w-12 h-12 text-gray-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 <p class="text-base font-medium">Belum ada riwayat pembayaran</p>
-                                <p class="text-xs">Transaksi yang lunas akan muncul di sini.</p>
                             </div>
                         </td>
                     </tr>
